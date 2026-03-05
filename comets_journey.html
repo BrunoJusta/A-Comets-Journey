@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Comet's Journey — B. A. Justa</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --paper-dark: #0d0d1a;
+    --pencil: #c8c0a8;
+    --pencil-light: #e8e0cc;
+    --comet-gold: #d4a843;
+    --comet-glow: rgba(212, 168, 67, 0.3);
+    --star-bright: rgba(240, 234, 214, 0.9);
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--paper-dark);
+    font-family: 'Kalam', cursive;
+    cursor: default;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 35%, rgba(4,4,14,0.88) 100%);
+    pointer-events: none;
+    z-index: 99;
+  }
+
+  #sky {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  #header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(12px, 2.5vw, 26px) 16px 0;
+    pointer-events: none;
+  }
+
+  .book-title {
+    text-align: center;
+    animation: float-title 6s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .book-title h1 {
+    font-family: 'Caveat', cursive;
+    font-size: clamp(1.25rem, 3.5vw, 2.2rem);
+    font-weight: 700;
+    color: var(--pencil-light);
+    letter-spacing: 0.08em;
+    opacity: 0.88;
+    text-shadow: 0 0 24px rgba(200,192,168,0.3);
+    white-space: nowrap;
+  }
+
+  .book-title p {
+    font-family: 'Kalam', cursive;
+    font-size: clamp(0.58rem, 1.3vw, 0.78rem);
+    color: var(--pencil);
+    opacity: 0.42;
+    margin-top: 2px;
+    letter-spacing: 0.18em;
+  }
+
+  .book-title svg {
+    display: block;
+    margin: 3px auto 0;
+    opacity: 0.32;
+  }
+
+  /* ── PART NAV ── */
+  #part-nav {
+    display: flex;
+    gap: clamp(4px, 1.5vw, 16px);
+    margin-top: clamp(12px, 2.5vw, 24px);
+    pointer-events: all;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0 8px 8px;
+  }
+
+  .part-btn {
+    font-family: 'Caveat', cursive;
+    font-size: clamp(0.55rem, 1.2vw, 0.75rem);
+    color: var(--pencil);
+    opacity: 0.32;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 3px 7px;
+    position: relative;
+    transition: opacity 0.3s ease, color 0.3s ease;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .part-btn::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 7px;
+    right: 7px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .part-btn:hover { opacity: 0.68; }
+
+  .part-btn.active {
+    opacity: 1;
+    color: var(--pencil-light);
+  }
+
+  .part-btn.active::after { opacity: 0.45; }
+
+  .part-btn[data-part="Part I — Purity"].active    { color: #ddd5bc; }
+  .part-btn[data-part="Part II — Downfall"].active  { color: #d4a0a0; }
+  .part-btn[data-part="Part III — Plains"].active   { color: #9dc89d; }
+  .part-btn[data-part="Part IV — Void"].active      { color: #9ea8d8; }
+  .part-btn[data-part="Part V — Peace"].active      { color: #a2c5d5; }
+
+  /* ── STARS ── */
+  .poem-star {
+    position: fixed;
+    z-index: 10;
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+    transition: opacity 0.5s ease;
+  }
+
+  .poem-star.dimmed {
+    opacity: 0.06;
+    pointer-events: none;
+  }
+
+  .star-dot {
+    width: 5px;
+    height: 5px;
+    background: var(--star-bright);
+    border-radius: 50%;
+    margin: 0 auto;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    box-shadow: 0 0 4px var(--star-bright), 0 0 8px rgba(240,234,214,0.22);
+  }
+
+  .comet-star .star-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--comet-gold);
+    box-shadow: 0 0 8px var(--comet-gold), 0 0 20px var(--comet-glow);
+  }
+
+  .daisy-star .star-dot {
+    width: 6px;
+    height: 6px;
+    background: #e8d5f0;
+    box-shadow: 0 0 6px #e8d5f0, 0 0 14px rgba(232,213,240,0.32);
+  }
+
+  .star-label {
+    font-family: 'Caveat', cursive;
+    font-size: clamp(0.58rem, 1.1vw, 0.72rem);
+    color: var(--pencil);
+    opacity: 0;
+    white-space: nowrap;
+    margin-top: 6px;
+    text-align: center;
+    transition: opacity 0.25s ease;
+    text-shadow: 0 0 10px rgba(200,192,168,0.6);
+    letter-spacing: 0.02em;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .poem-star:hover .star-label { opacity: 0.92; }
+
+  .poem-star:hover .star-dot {
+    transform: scale(2.4);
+    box-shadow: 0 0 14px var(--star-bright), 0 0 32px rgba(240,234,214,0.4);
+  }
+
+  .comet-star:hover .star-dot {
+    box-shadow: 0 0 16px var(--comet-gold), 0 0 44px var(--comet-glow);
+  }
+
+  .daisy-star:hover .star-dot {
+    box-shadow: 0 0 12px #e8d5f0, 0 0 32px rgba(232,213,240,0.48);
+  }
+
+  /* ── CONSTELLATION SVG ── */
+  #constellation-svg {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  #constellation-svg line {
+    transition: opacity 0.5s ease;
+  }
+
+  /* ── HINT ── */
+  .hint {
+    position: fixed;
+    bottom: clamp(10px, 2.5vh, 24px);
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Kalam', cursive;
+    font-size: clamp(0.55rem, 1.1vw, 0.7rem);
+    color: var(--pencil);
+    opacity: 0.26;
+    z-index: 50;
+    letter-spacing: 0.1em;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(2, 2, 10, 0.78);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    backdrop-filter: blur(6px);
+    padding: 16px;
+  }
+
+  .modal-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    position: relative;
+    max-width: 480px;
+    width: 100%;
+    max-height: 82vh;
+    overflow-y: auto;
+    padding: clamp(32px,5vw,54px) clamp(24px,5vw,48px) clamp(28px,4vw,44px);
+    background: linear-gradient(160deg, #0d0d2b 0%, #080818 60%, #0a0a20 100%);
+    border: 1px solid rgba(200, 192, 168, 0.12);
+    box-shadow:
+      0 0 0 1px rgba(200,192,168,0.06),
+      0 0 40px rgba(212,168,67,0.08),
+      0 24px 80px rgba(0,0,0,0.7),
+      inset 0 1px 0 rgba(200,192,168,0.08);
+    transform: translateY(20px) scale(0.96);
+    transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(200,192,168,0.15) transparent;
+  }
+
+  .modal-overlay.active .modal {
+    transform: translateY(0) scale(1);
+  }
+
+  /* corner star marks */
+  .modal::before {
+    content: '✦';
+    position: absolute;
+    top: 14px; left: 18px;
+    font-size: 0.5rem;
+    color: var(--comet-gold);
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  /* subtle star-field texture inside */
+  .modal::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 18% 22%, rgba(240,234,214,0.18) 0%, transparent 100%),
+      radial-gradient(1px 1px at 74% 11%, rgba(240,234,214,0.14) 0%, transparent 100%),
+      radial-gradient(1px 1px at 42% 68%, rgba(240,234,214,0.12) 0%, transparent 100%),
+      radial-gradient(1px 1px at 88% 54%, rgba(212,168,67,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 9%  80%, rgba(240,234,214,0.1) 0%, transparent 100%),
+      radial-gradient(1px 1px at 61% 88%, rgba(240,234,214,0.13) 0%, transparent 100%),
+      radial-gradient(1px 1px at 33% 40%, rgba(200,192,168,0.1) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .modal-inner { position: relative; z-index: 1; }
+
+  .modal-part {
+    font-family: 'Kalam', cursive;
+    font-size: clamp(0.52rem, 1.1vw, 0.62rem);
+    color: var(--comet-gold);
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    opacity: 0.65;
+    margin-bottom: 8px;
+  }
+
+  .modal-title {
+    font-family: 'Caveat', cursive;
+    font-size: clamp(1.4rem, 4vw, 1.9rem);
+    font-weight: 700;
+    color: var(--pencil-light);
+    margin-bottom: 20px;
+    line-height: 1.2;
+    padding-bottom: 14px;
+    border-bottom: none;
+    position: relative;
+  }
+
+  /* hand-drawn underline */
+  .modal-title::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(200,192,168,0.25) 20%, rgba(212,168,67,0.3) 50%, rgba(200,192,168,0.25) 80%, transparent);
+  }
+
+  .modal-poem {
+    font-family: 'Kalam', cursive;
+    font-size: clamp(0.82rem, 1.8vw, 0.95rem);
+    color: var(--pencil);
+    line-height: 2.1;
+    white-space: pre-wrap;
+    opacity: 0.82;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 14px; right: 18px;
+    font-family: 'Caveat', cursive;
+    font-size: 1.1rem;
+    color: var(--pencil);
+    cursor: pointer;
+    background: none;
+    border: 1px solid rgba(200,192,168,0.15);
+    border-radius: 50%;
+    width: 26px; height: 26px;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0.4;
+    transition: opacity 0.2s, border-color 0.2s;
+    z-index: 2;
+    line-height: 1;
+  }
+  .modal-close:hover { opacity: 0.9; border-color: rgba(212,168,67,0.5); color: var(--comet-gold); }
+
+  .modal::-webkit-scrollbar { width: 3px; }
+  .modal::-webkit-scrollbar-thumb { background: rgba(200,192,168,0.18); border-radius: 2px; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.5; transform: scale(1); }
+    50%       { opacity: 1;   transform: scale(1.25); }
+  }
+
+  @keyframes float-title {
+    0%, 100% { transform: translateY(0); }
+    50%       { transform: translateY(-4px); }
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .star-label { opacity: 0.55 !important; font-size: 0.58rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="sky"></canvas>
+<svg id="constellation-svg"></svg>
+
+<div id="header">
+  <div class="book-title">
+    <h1>A Comet's Journey</h1>
+    <p>B. A. Justa · 2024</p>
+    <svg width="100" height="10" viewBox="0 0 100 10">
+      <path d="M2,7 Q16,3 33,6 Q50,9 67,5 Q84,2 98,6"
+            stroke="#c8c0a8" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <nav id="part-nav">
+    <button class="part-btn active" data-part="all">All</button>
+    <button class="part-btn" data-part="Part I — Purity">I · Purity</button>
+    <button class="part-btn" data-part="Part II — Downfall">II · Downfall</button>
+    <button class="part-btn" data-part="Part III — Plains">III · Plains</button>
+    <button class="part-btn" data-part="Part IV — Void">IV · Void</button>
+    <button class="part-btn" data-part="Part V — Peace">V · Peace</button>
+  </nav>
+</div>
+
+<div class="hint">touch a star to read the poem</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <button class="modal-close" id="modalClose">&#x2715;</button>
+    <div class="modal-inner">
+      <div class="modal-part"  id="modalPart"></div>
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-poem"  id="modalPoem"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── DATA ── */
+const poems = [
+  {title:"The Comet Prelude",part:"Part I — Purity",type:"comet",poem:`In the silent cosmos, it travels,\nA streak of longing, a thread of fire.\nA whisper that unravels,\nA shadow that will never tire.\n\nIt's tales written in stardust,\nEchoes of worlds it never touched.\nIt seeks not a destination,\nBut warmth, a quiet consolation.`},
+  {title:"Two Saplings",part:"Part I — Purity",type:"normal",poem:`We were once two saplings,\nSwaying together in the breeze.\nWe were once two saplings,\nSharing secrets, hopes, and dreams.\n\nSeasons changed, and time went by,\nThe distance grew, we found our own way.\nStill, the memories remain,\nLike autumn leaves, scattered in the wind.\n\nReminding us of simpler times,\nAnd the lives we once lived.\nWe were once two saplings, and though we've grown apart,\nThe roots of our connection will forever grow within my heart.`},
+  {title:"Snake",part:"Part II — Downfall",type:"normal",poem:`Once I met a snake,\nA beautiful, colorful creature.\nOnce I met a snake\nAnd tried to reach her.\n\nHer gaze locked on mine, a flame lit thin,\nHer seductive dance and fangs on my skin,\nWith each loving bite, poison closer to my heart.\nIt got closer, and closer, and…`},
+  {title:"Chameleon",part:"Part II — Downfall",type:"normal",poem:`I knew a chameleon, colors shifting with each day,\nIn the crowd, he'd shine and play.\nYet alone with me, his true self showed,\nA beautiful shade that wouldn't stay.\n\nUntil that day, when his colors turned, a darker shade,\nHe fell for one's charm, our trust began to fade.\nIn every hue, a secret kept,\nour bond now torn and frayed.`},
+  {title:"The Birth",part:"Part II — Downfall",type:"normal",poem:`The snake I loved left me with a ghost,\nA haunting remnant, an unwelcome host.\nIn its venomous wake, a specter resides,\nAn echo of pain that within me hides.`},
+  {title:"The Storm",part:"Part II — Downfall",type:"normal",poem:`A storm rolled in, tearing my world in two.\nA storm rolled in turning me blue.\nA storm rolled in and had nothing to do with you.\nThe ground shook beneath me as foundations cracked.\nA storm rolled in, and I felt so attacked.\nDivided and uncertain, emotions overwhelmed.\nIn the chaos and the noise, my heart was pummeled.\n\nMy course through the wreckage and pain,\nA storm rolled in, will the sun shine again?`},
+  {title:"Goldfinch",part:"Part II — Downfall",type:"normal",poem:`I had a Goldfinch that I adored,\nBut it flew away amidst the storm.\nI had a Goldfinch that I adored,\nMany lessons did it teach me.\n\nNow returned, still feels far,\nA bond once close, now bears a scar.\nI try to sing, but my voice falls weak,\nMy little beak no words can speak.\n\nI'm sorry, I don't ignore,\nThrough all the struggle, all the pain,\nOne truth remained amidst the rain\nThe Goldfinch I still adore.`},
+  {title:"The Gum",part:"Part II — Downfall",type:"normal",poem:`Beneath this table, discarded and cold,\nLies a gum, left out to mold.\nSpat out in haste,\nA bitter taste of trust misplaced.\n\nLove's venom, subtle and sly,\nLeft it clinging, dry and awry.\nPromises whispered, sweet as honey,\nTurned dark and cunning.\n\nStuck beneath this wooden frame,\nChewed up, discarded, unnamed,\nAnd feeling more than numb,\nLies a piece of gum.`},
+  {title:"Beaver",part:"Part II — Downfall",type:"normal",poem:`In the heart of my forest, there lives a beaver,\nA gentle soul, unlike any other creature.\nIt doesn't chew on wood but eats plants with pleasure,\nIn its presence, my worries I can measure.\n\nThough not always present, it's always there,\nA friend to trust and a shoulder to share.\nIt brings me plants that alleviate my mind,\nWhen anxiety strikes this beaver I'll find.`},
+  {title:"Puppy",part:"Part II — Downfall",type:"normal",poem:`In the park, I met a puppy\nPlayful, loyal, and true.\nTogether, we built a bond so rare,\nA love that only grew.\n\nThe seasons changed, and time moved on,\nOur paths began to stray.\nYet the trust we shared remains untouched,\nEven though we're miles away.`},
+  {title:"Invisible Man",part:"Part II — Downfall",type:"normal",poem:`Am I truly invisible?\nI feel like I am\nUnseen by their eyes, untouched by their hands,\nForgotten in their words like fading sands.\n\nI see them all, every shape, every form\nBut when they look my way, there's nothing.\nThey used to see me, used to speak my name,\nNow there's only silence an endless, aching flame.\n\nWhat caused this fog between us to grow?\nWhy is it so thick, i really don't know.\nI reach out, but my voice drifts alone\nIn a crowd of faces, I've never felt more unknown.`},
+  {title:"Rat",part:"Part II — Downfall",type:"normal",poem:`In the fields, I met a rat,\nhis lessons harsh, his eyes so flat.\nI tried to learn, yet fell instead,\nA maze of failure where I was led.\n\nBut time has shown the rat's true gift,\nIn twisted paths, my fortunes shift.\nSometimes a rat, through ways unknown,\nLeads us on paths that take us home.`},
+  {title:"Kiwi",part:"Part II — Downfall",type:"normal",poem:`Once in a forest full of fake cheer,\nLived a kiwi bird, timid and unclear.\nWith wings too small for taking flight,\nHe walked the forest floor, shunning the light.\n\nAmong the cuckoos and a chattering lark,\nHe stood alone in the dark.\nIgnored and mistreated, he finally resolved\nTo leave this place where he couldn't evolved.\n\nIn twilight's hush, he quietly took wing,\nAway from the laughter that used to sting.\nNow he wanders through welcoming lands,\nWhere kind birds sing in bands.`},
+  {title:"The Ghost",part:"Part II — Downfall",type:"normal",poem:`I was haunted by a Ghost,\nHe made me do things that were wrong,\nThings that in my core didn't belong,\n\nFor years it lasted, a weight inside,\nUntil strength ignited, and I drove it away.\nThe Ghost now is gone, left to decay.`},
+  {title:"A Cold Night",part:"Part II — Downfall",type:"normal",poem:`A cold night, yet no scarf to wear,\nNo rain to blur only cold air.\nThe streetlight glows with quiet might,\nStanding watch in the still of night.\n\nCars rest on the street,\nSilent whispers of lives discrete.\nIn homes they gather, but here I stray,\nAlone, where shadows gently play.\n\nThese nights are cold, yet warmth I see,\nThe frost may bite, but it spares me.\nFor in the silence, shadows depart,\nRevealing the glow of a lonely heart.`},
+  {title:"The Zoo",part:"Part II — Downfall",type:"normal",poem:`In the zoo of my life, many animals I've met,\nEach one a memory, a love, a story to forget.\nI had to leave the zoo, the animals behind,\nFor in Mars's fields, a bloom did bind.\n\nAway from the cages, where hearts were once confined,\nAn enchanting Daisy, my heart did find.\nIn her embrace, I found a love that could not compare,\nA bond unbreakable, a love so rare.`},
+  {title:"Daisy Prelude",part:"Part II — Downfall",type:"daisy",poem:`Little daisy in Martian fields,\nHer beauty she denies.\nLittle daisy in Martian fields,\nUnseeing of the comet's eyes.\n\nLittle daisy in Martian fields,\nShe thinks herself quite plain.\nLittle daisy in Martian fields,\nThe comet's heart does not disdain.\n\nLittle daisy in Martian fields,\nHer petals kissed by crimson hues.\nLittle daisy in Martian fields,\nYour light this comet pursues.`},
+  {title:"The Comet Part I",part:"Part II — Downfall",type:"comet",poem:`A comet roaming in space,\nYearning for an orbit to embrace.\nA comet roaming in space,\nUntil Mars's gravity held it in place.\nA comet roaming in space,\nFound an orbit that gave it grace.`},
+  {title:"Orchid",part:"Part III — Plains",type:"normal",poem:`An orchid has cared for me all my life,\nNurturing me with love and wisdom rife.\nExpecting much, I strive to meet its call,\nPushing myself, never wanting to fall.\n\nAn orchid brings me both anxiety and calm,\nIts love I cherish, like a healing balm.\nYet with this love comes a burden to bear,\nA constant pressure, a weight to share.\n\nBut still, I treasure this orchid so dear,\nFor in its care, I have nothing to fear.\nIts beauty and grace, a sight to behold,\nA love so pure, worth its weight in gold.`},
+  {title:"Pufferfish",part:"Part III — Plains",type:"normal",poem:`I have a pufferfish, in my aquarium,\nIt comes and goes.\nFor months it's gone,\nFor months it's home.\n\nIn my aquarium lives a pufferfish\nPresent when absent,\nAbsent when near.\nA pufferfish I hold dear.\n\nIt gets so sad, then swims alone,\nI try to help, I try to care.\nBut every time I reach for it,\nThe pufferfish is never there.`},
+  {title:"Tulip",part:"Part III — Plains",type:"normal",poem:`The tulip in my garden, gentle and rare,\nShe bloomed with grace long before I was there.\nHer petals held care in colorful hue,\nA quiet strength that always grew.\n\nFor every tear we've shed, each fight we've braved,\nAnd every storm that waits ahead,\nOur roots run deep they will not fray,\nA love that time won't wash away.`},
+  {title:"Loyal Friends",part:"Part III — Plains",type:"normal",poem:`I knew a badger, gentle and wise,\nA loyal friend with knowing eyes.\nBefore he left, he found a gazelle,\nTo share my days and guard me well.\n\nThe gazelle was young, unsure, and kind,\nBut grew with time, in heart and mind.\nI brought a cub, so small and bright,\nTo keep us warm through every night.\n\nThough time moves on, our bond stays true,\nIn every step, in all I do.\nEach one remains, a loyal friend\nThey will live on in me, until my end.`},
+  {title:"The Dandelions",part:"Part III — Plains",type:"normal",poem:`In my garden, two dandelions grew,\nI watched them bloom beneath morning's dew.\nIn my garden, those dandelions thrived,\nFrom my lessons, their strength arrived.\n\nThey carry so much of who I am,\nWisdom gathered like grains of sand.\nBut the wind came and carried them far,\nTo plant new roots beneath distant stars.\n\nTheir seeds now rest in fresh, rich ground,\nIn new beginnings, they will be found.\nStill, I hope, as they rise and live,\nA piece of me is the bloom they give.`},
+  {title:"Daisy Part I",part:"Part III — Plains",type:"daisy",poem:`We disagreed, my daisy and I, that day\nThought that the best was to go away.\nI drifted alone through the vast, dark night,\nWhile you stood steady in meadowed light.\n\nThrough endless space, I wandered afar,\nYet your memory lingered like a guiding star.\nWith fire in my core, I blazed through the sky,\nLonging to mend, not to say goodbye.\n\nIn Martian fields where flowers sway,\nI found you again, we chose to stay.`},
+  {title:"Bear",part:"Part III — Plains",type:"normal",poem:`There's a bear in my heart,\nso big and strong.\nThere's a bear in my heart,\nthat's been there all along.\n\nIt gives me strength when I'm weak,\nand courage when I'm afraid.\nThere's a bear in my heart,\nThat carries me through the dark.`},
+  {title:"Lion",part:"Part III — Plains",type:"normal",poem:`This lion roams in silence, never to be heard.\nThis lion roams in silence, not a single word.\nThis lion roams in peace, let him be,\nFor in his calmness, beauty you will see.\n\nBut beware, because sound it can make.\nThis lion's roar, the ground will shake.\nThis lion roams unwanting to roar,\nIt loves the peace, distance from the uproar.`},
+  {title:"Squirrel",part:"Part III — Plains",type:"normal",poem:`A curious squirrel I've seen in the trees.\nfull of life and energy.\nA curious squirrel I've seen,\nit was always searching.\n\nSearching for a new adventure,\na new beginning.\nA curious squirrel I've seen,\nand it inspired me,\n\nTo search for my dreams, my destiny.\nA curious squirrel I've seen,\nand I wish it well,\nFor it has shown me the way as well.`},
+  {title:"Platypus",part:"Part III — Plains",type:"normal",poem:`I feel like a platypus, such an odd creature.\nI feel like a platypus, not just one feature.\nMy mind is just like this weird mammal,\nA platypus, a creature so small that has it all.\n\nSometimes I feel like a platypus, and I don't care.\nSometimes I feel like a platypus, and it's too much to bear.`},
+  {title:"Cherry",part:"Part III — Plains",type:"normal",poem:`I have a cherry in my tree,\nso full of joy and potential.\nI have a cherry in my tree\nthat brings out the best of me.\n\nI have a cherry in my tree\nthat forever I'll cherish.\nThe cherry so young, just sprouted.\nYet my love for her is already unmatched.`},
+  {title:"The Comet Part II",part:"Part IV — Void",type:"comet",poem:`Comets' orbit has been shifting.\nComets orbit has been drifting\nThis little comet goes away.\nThis little comet wants to stay.\n\nComets' orbit once was strong.\nComets' orbit has been wrong.\nThis little comet is trying its best.\nThis little comet has been put to the test.\nOrbit, please, don't change.`},
+  {title:"Owl",part:"Part IV — Void",type:"normal",poem:`In the forest deep within my mind,\nAn owl of doubt, with eyes unkind.\nIts gaze cuts through the quiet night,\nCasting shadows, dimming light.\n\nPerched upon uncertain thought,\nIt whispers fears I never sought.\nIn its wings, my worries weave,\nStealing the hope I once believed.`},
+  {title:"Mammoth",part:"Part IV — Void",type:"normal",poem:`The mammoth I own is grand and bold,\nIts weight, a burden I cannot hold.\nIt demands attention, seeks love,\nDistracting me from tasks above.\n\nSelfish and stubborn, it won't let me finish,\nBetraying its own extinction, it won't diminish.\nIt needs to leave, to set me free,\nSo that I can breathe.\n\nThe mammoth I own, a relic of the past,\nReminds me to let go of what can't last.\nFor only then can I move on,\nAnd let my true potential dawn.`},
+  {title:"Hyena",part:"Part IV — Void",type:"normal",poem:`Unfortunately, I've met a hyena that kept on laughing.\nUnfortunately, I've met a hyena that kept on trashing.\nFor much I've worked and for much I've pleased,\nIt just kept on the tease.\n\nHyena from the past, why are you so rude?\nWhen only your validation I pursued.\nUnfortunately, I've met a hyena, and that made me sad,\nEmotions so ugly that made me go mad.`},
+  {title:"Dice",part:"Part IV — Void",type:"normal",poem:`I roll the dice but luck I cannot find,\nI've been rolling the dice in my mind.\nI roll the dice to find my path.\nI roll the dice and they declare.\n\nI roll the dice and uncertainty I have to bear.`},
+  {title:"The Night",part:"Part IV — Void",type:"normal",poem:`It is in the night,\nwhen quietness is might,\nthat the fights ignite.\nWar so grand, destroyer of worlds.\n\nIt is in the night,\nthat peace becomes doubt.\nIt is in the night,\nthat weeds sprout.\n\nIt is in the night.`},
+  {title:"Vesuvius",part:"Part IV — Void",type:"normal",poem:`I... I don't know what to think, what to feel.\nMy mind is a volcano, restless and real.\nIts constant eruptions refuse to cease,\nA storm of fire that shatters my peace.\n\nMy positive thoughts, like Pompeii's past,\nFrozen in ash, shadows they cast.\nOnly dark ghosts linger in view\nA paradise of chaos I can't break through.`},
+  {title:"Raccoon",part:"Part IV — Void",type:"normal",poem:`Striped raccoon in the tree,\nuncertain gaze upon its face,\nStriped raccoon in the tree,\na thief it seems, yet not the case.\nStriped raccoon in the tree,\nmisunderstood and judged by all,\nStriped raccoon in the tree,\nit bears gifts, but they just stall.\n\nStriped raccoon in the tree,\nemotions waver, doubt takes hold,\nStriped raccoon in the tree,\nits true intentions, left untold.`},
+  {title:"The Heart",part:"Part IV — Void",type:"normal",poem:`I used to be brave, fierce, and bold,\nBut now my fiery heart feels cold.\nI don't know what I'm meant to do,\nMy once bright smile is no longer in view.\n\nI don't know if my heart's still there\nI can't see it, can't feel it anywhere.\nAll I feel is an ache, a hollow pain,\nA heavy weight that may be in vain.`},
+  {title:"Daisy Part II",part:"Part IV — Void",type:"daisy",poem:`My daisy, forgive me, I've been distant, unclear,\nLost in the void of my own quiet fear.\nA heaviness lingers, a war in my chest,\nBut it's not you, my love, it's the chaos I wrest.\n\nYou are the stillness, the light that remains,\nThe only truth through the storms and rains.\nThough I wander in shadows, uncertain, alone,\nYou are my anchor, my unshaken home.\n\nPlease know this, though my skies turn gray\nYou are the reason I try to find my way.`},
+  {title:"The Eagle & The Crow",part:"Part IV — Void",type:"normal",poem:`Today I saw an eagle, and my fate began to shift.\nToday I saw an eagle what a lucky sight to see.\nToday I saw an eagle what a great day.\nToday I saw a crow and my fate began to shift.\nToday I saw a crow what an awful sight to see.\nToday I saw a crow what a poor day.\n\nToday I saw both an eagle and a crow.\nWhat now?`},
+  {title:"Sun",part:"Part IV — Void",type:"normal",poem:`Sometimes the sun warms my face,\nA touch so calm, a gentle grace.\nSometimes the sun warms my face,\nLike the peace I chase.\n\nThe warmth it brings feels fleeting, shy,\nA solace found beneath the sky.\nThe sun warms my face, yet shadows remain,\nWhispering echoes of lingering pain.`},
+  {title:"Sparrows",part:"Part IV — Void",type:"normal",poem:`My town, once full of sparrows,\nWas a great sight to see.\nWarm and cozy, their chirps and songs,\nfilled the air so merrily.\n\nBut the sparrows, one by one, started to disappear.\nIn their place came ravens,\nBringing uncertainty and fear.\nMy town, now full of ravens,\n\nBrings war to the skies above.\nBut today, a rare sight,\nFor a little sparrow I saw fly by.`},
+  {title:"The City",part:"Part V — Peace",type:"normal",poem:`In the city's embrace, I wander and roam.\nIn the city's embrace, I find my flow.\nThe rhythm of footsteps, the hum of the crowd.\nIn the city's embrace, I feel so unbound.\n\nThe laughter of strangers, the music of life\nIn the city's embrace, I'm soaring with delight.\nNo destination, no agenda to keep,\njust the joy of the journey, and the city beneath.\n\nIn the city's embrace, I find solace and peace.\nIn the city's embrace, my spirit feels released.`},
+  {title:"Daisy Part III",part:"Part V — Peace",type:"daisy",poem:`I found a garden in your eyes,\nWhere endless hope and beauty rise.\nTime may rush, but slows with you\nEach moment feels like something new.\n\nIn whispered winds, I hear your name,\nMy soul forever burns the same.\nThough life may change and rivers bend,\nOur love's a story without end.`},
+  {title:"Stars",part:"Part V — Peace",type:"normal",poem:`A circle of stars, a constellation bright,\nTogether we laugh, we share, we explore.\nTheir glow inspires with radiant light,\nA circle of stars, a bond I adore.\n\nOur hearts shine boldly, forever they gleam,\nWe'll light the world with joy combined.\nA constellation eternal, a shared dream,\nForever a circle, our lives intertwined.`},
+  {title:"The Comet Part IV",part:"Part V — Peace",type:"comet",poem:`This little comet, with courage, it fought,\nTo help its orbit regain its thought.\nThis little comet took a bold chance,\nGuiding it back to its cosmic dance.\n\nNo longer adrift, with Mars orbit entwined,\nThis little comet and Mars, fates now aligned.\nA tale of perseverance, in the cosmic endeavor,\nThis little comet and Mars, bound together forever.`},
+  {title:"Koi",part:"Part V — Peace",type:"normal",poem:`Little koi fish in the pond,\nCircling gently, dusk to dawn.\nLittle koi fish, so bright, so rare,\nA splash of color in waters bare.\n\nDay by day, it swims unseen,\nA hidden gem in a tranquil scene.\nLittle koi fish, ignored, unknown,\nYet a spark of magic all its own.\n\nOne day it leapt, reaching the sky,\nIts brilliance soaring, it learned to fly.\nNo longer a koi, but a dragon in flight,\nA mythical creature, a radiant light.\n\nThe once-little koi now commands the view,\nIts beauty embraced by skies so blue.\nYet it glides above, unbound, carefree,\nA symbol of strength for all to see.`},
+  {title:"The Hive",part:"Part V — Peace",type:"normal",poem:`In the hive of my world,\nI buzz with the swarm.\nIn the hive of my world,\nwe work through the storm.\n\nExpectations, the clock ticking near.\nIn the hive of my world,\nI toil through my fear.\nIn the hive of my world, with courage,\n\nI'll strive to serve the greater purpose\nand keep our hive alive.`},
+  {title:"Blackbird",part:"Part V — Peace",type:"normal",poem:`In twilight's hush, the blackbird sings,\nIts melody, a tranquil thing.\nYearning closer to hear its song,\nA whispered joy that won't be long.\n\nThrough rustling leaves, its notes entwine,\nEnchanting hearts like yours and mine.\nCloser still, its magic unfolded,\nIn the blackbird's song, my soul twirled.`},
+  {title:"Fox",part:"Part V — Peace",type:"normal",poem:`In a field of flowers, a fox roams free.\nLiving life with glee.\nA cunning creature, smart and sly.\nIn a field of flowers, a fox teaches me to be wise\n\nnot be swayed by lies.\nIn a field of flowers, a fox reminds me\nthat sometimes in life,\nit's okay to be sneaky.`},
+  {title:"Falcon",part:"Part V — Peace",type:"normal",poem:`Once, I met a falcon, soaring high in boundless sky,\nGraceful, under the sun's warm eye.\nIt danced upon the winds, spirit free,\nTeaching strength and resilience to me.\n\nGone are the shadows of despair,\nIn the falcon's flight, I found air.\nNo more the sneers of the hyena's laugh,\nThe falcon guides me on a bold path.`},
+  {title:"Daisy Finale",part:"Part V — Peace",type:"daisy",poem:`My Daisy dear, you've made me see\nThat life's purest joy is you and me.\nIn your eyes, I find my peace,\nWith you, my fears and sorrows cease.\n\nI'll love you through the rise and fall,\nThrough every season, through it all.\nMy Daisy, my heart's soft hue,\nI am yours completely, endlessly, true.`},
+  {title:"Duck",part:"Part V — Peace",type:"normal",poem:`I am a duck, quack quack,\nthat's me, a duck who doesn't care, as you can see.\nI glide through the water, my pond, my home,\nUnfazed by opinions, free to roam.\nI'm a duck, quack quack, that's who I'll be.`},
+  {title:"The Comet Finale",part:"Part V — Peace",type:"comet",poem:`The little comet, roaming its arduous quest,\nIn Mars' orbit, finds solace and rest.\nThe little comet, at peace, no longer in wrath,\nHas learned so much on its cosmic path.\n\nThis little comet, forever to roam,\nIn Mars' orbit or exploring the unknown.\nEmbracing its journey, a nomad in space,\nThe little comet leaves with grace.`}
+];
+
+const PARTS = [
+  "Part I — Purity",
+  "Part II — Downfall",
+  "Part III — Plains",
+  "Part IV — Void",
+  "Part V — Peace"
+];
+
+/* ── CANVAS ── */
+const canvas = document.getElementById('sky');
+const ctx    = canvas.getContext('2d');
+
+function drawStarfield() {
+  const W = canvas.width = window.innerWidth;
+  const H = canvas.height = window.innerHeight;
+  ctx.clearRect(0,0,W,H);
+  const g = ctx.createRadialGradient(W*.4,H*.3,0,W*.5,H*.5,W*.85);
+  g.addColorStop(0,'#0f0f2e'); g.addColorStop(.6,'#080818'); g.addColorStop(1,'#040410');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  const mw = ctx.createLinearGradient(0,H*.15,W,H*.75);
+  mw.addColorStop(0,'rgba(40,40,90,0)'); mw.addColorStop(.3,'rgba(40,40,90,0.07)');
+  mw.addColorStop(.5,'rgba(50,50,110,0.1)'); mw.addColorStop(.7,'rgba(40,40,90,0.05)');
+  mw.addColorStop(1,'rgba(40,40,90,0)'); ctx.fillStyle=mw; ctx.fillRect(0,0,W,H);
+  for(let i=0;i<320;i++){
+    const x=Math.abs(Math.sin(i*127.1+42))*W;
+    const y=Math.abs(Math.sin(i*311.7+13))*H;
+    const r=Math.abs(Math.sin(i*73.3))*0.75+0.12;
+    const a=Math.abs(Math.sin(i*53.1))*0.32+0.07;
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(200,190,170,${a})`; ctx.fill();
+  }
+}
+
+/* ── STARS & LINES ── */
+const starPositions = [];
+const starElements  = [];
+const svg = document.getElementById('constellation-svg');
+
+function getHeaderBottom() {
+  return document.getElementById('header').getBoundingClientRect().bottom + 18;
+}
+
+function buildAll() {
+  // Clear old stars
+  starElements.forEach(el => { if(el) el.remove(); });
+  starElements.length = 0; starPositions.length = 0;
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  svg.setAttribute('width', window.innerWidth);
+  svg.setAttribute('height', window.innerHeight);
+
+  const W = window.innerWidth, H = window.innerHeight;
+  const headerH = getHeaderBottom();
+  const sidePad = Math.max(28, W * 0.04);
+  const botPad  = 40;
+  const usableW = W - sidePad * 2;
+  const usableH = H - headerH - botPad;
+
+  // Scatter all poems randomly across the full sky
+  const total = poems.length;
+  const cols  = Math.ceil(Math.sqrt(total * (usableW / usableH)));
+  const rows  = Math.ceil(total / cols);
+  const cW    = usableW / cols;
+  const cH    = usableH / rows;
+
+  // Deterministic shuffle so parts are mixed across the sky
+  const indices = poems.map((_,i)=>i);
+  for(let i=indices.length-1;i>0;i--){
+    const j=Math.floor(Math.abs(Math.sin(i*47.3+7))*1000)%(i+1);
+    [indices[i],indices[j]]=[indices[j],indices[i]];
+  }
+
+  indices.forEach((gi, slot) => {
+    const poem = poems[gi];
+    const col  = slot % cols, row = Math.floor(slot / cols);
+    const jx = Math.sin(gi*73.1+slot*31.7) * cW * 0.45;
+    const jy = Math.sin(gi*137.5+slot*19.3) * cH * 0.45;
+    const x  = sidePad + col*cW + cW/2 + jx;
+    const y  = headerH + row*cH + cH/2 + jy;
+    starPositions[gi] = {x, y, part: poem.part};
+
+    const el = document.createElement('div');
+    el.className = `poem-star ${poem.type}-star`;
+    el.dataset.part = poem.part;
+    el.style.left = x+'px';
+    el.style.top  = y+'px';
+    const delay = Math.abs(Math.sin(gi*53.3))*5;
+    const dur   = 2.2 + Math.abs(Math.sin(gi*89.7))*3.2;
+    el.style.animation = '';
+    el.innerHTML = `<div class="star-dot" style="animation: twinkle ${dur}s ${delay}s ease-in-out infinite"></div><div class="star-label">${poem.title}</div>`;
+    el.addEventListener('click', () => openPoem(poem));
+    document.body.appendChild(el);
+    starElements[gi] = el;
+  });
+
+  applyFilter();
+}
+
+/* ── FILTER ── */
+let activeFilter = 'all';
+
+document.querySelectorAll('.part-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeFilter = btn.dataset.part;
+    document.querySelectorAll('.part-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyFilter();
+  });
+});
+
+function applyFilter() {
+  starElements.forEach(el => {
+    if(!el) return;
+    const show = activeFilter==='all' || el.dataset.part===activeFilter;
+    el.classList.toggle('dimmed', !show);
+  });
+}
+
+/* ── MODAL ── */
+function openPoem(poem) {
+  document.getElementById('modalPart').textContent  = poem.part;
+  document.getElementById('modalTitle').textContent = poem.title;
+  document.getElementById('modalPoem').textContent  = poem.poem;
+  document.getElementById('modalOverlay').classList.add('active');
+  document.getElementById('modal').scrollTop = 0;
+}
+document.getElementById('modalClose').addEventListener('click', () =>
+  document.getElementById('modalOverlay').classList.remove('active'));
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if(e.target===document.getElementById('modalOverlay'))
+    document.getElementById('modalOverlay').classList.remove('active');
+});
+document.addEventListener('keydown', e => {
+  if(e.key==='Escape') document.getElementById('modalOverlay').classList.remove('active');
+});
+
+/* ── SHOOTING COMET ── */
+function shootComet() {
+  const c2=document.createElement('canvas');
+  c2.style.cssText='position:fixed;top:0;left:0;pointer-events:none;z-index:6;';
+  c2.width=window.innerWidth; c2.height=window.innerHeight;
+  document.body.appendChild(c2);
+  const cc=c2.getContext('2d');
+  const sx=Math.random()*window.innerWidth*0.4, sy=Math.random()*window.innerHeight*0.25;
+  const ex=sx+160+Math.random()*160, ey=sy+55+Math.random()*70;
+  let t=0;
+  (function frame(){
+    cc.clearRect(0,0,c2.width,c2.height); t+=0.02;
+    if(t>=1){document.body.removeChild(c2);return;}
+    const x=sx+(ex-sx)*t, y=sy+(ey-sy)*t;
+    const grd=cc.createLinearGradient(x-50,y-20,x,y);
+    grd.addColorStop(0,'rgba(212,168,67,0)'); grd.addColorStop(1,'rgba(212,168,67,0.62)');
+    cc.beginPath(); cc.moveTo(x-50,y-20); cc.lineTo(x,y);
+    cc.strokeStyle=grd; cc.lineWidth=1.3; cc.stroke();
+    cc.beginPath(); cc.arc(x,y,1.8,0,Math.PI*2);
+    cc.fillStyle='rgba(240,218,135,0.88)'; cc.fill();
+    requestAnimationFrame(frame);
+  })();
+}
+setTimeout(shootComet, 1600);
+setInterval(shootComet, 13000 + Math.random()*6000);
+
+/* ── INIT ── */
+window.addEventListener('load', () => { drawStarfield(); buildAll(); });
+let rTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(rTimer);
+  rTimer = setTimeout(() => { drawStarfield(); buildAll(); }, 220);
+});
+</script>
+</body>
+</html>
